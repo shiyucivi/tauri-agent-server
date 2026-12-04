@@ -43,6 +43,7 @@ async fn fixture() -> (Router, tokio::task::JoinHandle<()>, Arc<Mutex<Vec<Value>
     let app = build_router(Config {
         supabase_url: format!("http://{address}"),
         publishable_key: "sb_publishable_test".into(),
+        model_api_key_encryption_key: [7; 32],
         bind: "127.0.0.1:0".parse().unwrap(),
         allowed_origins: vec!["http://localhost:1420".parse().unwrap()],
     })

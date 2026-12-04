@@ -1,3 +1,4 @@
+pub(super) use crate::models::{ModelConfigInput, ModelConfigPatch};
 use serde::Deserialize;
 
 #[derive(Deserialize)]

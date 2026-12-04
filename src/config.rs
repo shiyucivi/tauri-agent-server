@@ -1,10 +1,12 @@
 use axum::http::HeaderValue;
+use base64::{Engine, engine::general_purpose::STANDARD};
 use reqwest::Url;
 use std::{collections::HashMap, net::SocketAddr, path::Path};
 
 pub struct Config {
     pub supabase_url: String,
     pub publishable_key: String,
+    pub model_api_key_encryption_key: [u8; 32],
     pub bind: SocketAddr,
     pub allowed_origins: Vec<HeaderValue>,
 }
@@ -45,6 +47,9 @@ impl Config {
         if !publishable_key.starts_with("sb_publishable_") {
             return Err("请使用 sb_publishable_ 开头的公开密钥".into());
         }
+        let model_api_key_encryption_key = parse_encryption_key(
+            &value("MODEL_API_KEY_ENCRYPTION_KEY").ok_or("缺少 MODEL_API_KEY_ENCRYPTION_KEY")?,
+        )?;
         let bind = value("SERVER_BIND")
             .unwrap_or_else(|| "127.0.0.1:3000".into())
             .parse()
@@ -63,8 +68,38 @@ impl Config {
         Ok(Self {
             supabase_url: supabase_url.trim_end_matches('/').into(),
             publishable_key,
+            model_api_key_encryption_key,
             bind,
             allowed_origins,
         })
+    }
+}
+
+fn parse_encryption_key(value: &str) -> Result<[u8; 32], String> {
+    STANDARD
+        .decode(value)
+        .ok()
+        .and_then(|bytes| bytes.try_into().ok())
+        .ok_or_else(|| "MODEL_API_KEY_ENCRYPTION_KEY 必须是 Base64 编码的 32 字节密钥".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encryption_key_requires_exactly_32_base64_encoded_bytes() {
+        assert_eq!(
+            parse_encryption_key(&STANDARD.encode([7; 32])).unwrap(),
+            [7; 32]
+        );
+        for value in [
+            String::new(),
+            "not base64!".into(),
+            STANDARD.encode([7; 31]),
+            STANDARD.encode([7; 33]),
+        ] {
+            assert!(parse_encryption_key(&value).is_err());
+        }
     }
 }

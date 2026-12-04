@@ -2,8 +2,9 @@ mod dto;
 mod error;
 mod handlers;
 mod middleware;
+mod model_configs;
 
-use crate::service::AuthService;
+use crate::service::{AuthService, ModelConfigService};
 use axum::{
     Json, Router,
     extract::DefaultBodyLimit,
@@ -20,6 +21,7 @@ use tower_http::{
 #[derive(Clone)]
 pub(crate) struct AppState {
     pub auth: AuthService,
+    pub models: ModelConfigService,
     pub limiter: RateLimiter,
 }
 
@@ -39,6 +41,16 @@ pub(crate) fn router(state: AppState, allowed_origins: Vec<HeaderValue>) -> Rout
         .merge(credentials)
         .route("/api/auth/me", get(handlers::me))
         .route("/api/auth/logout", post(handlers::logout))
+        .route(
+            "/api/model-configs",
+            get(model_configs::list).post(model_configs::create),
+        )
+        .route(
+            "/api/model-configs/{id}",
+            get(model_configs::get)
+                .patch(model_configs::update)
+                .delete(model_configs::delete),
+        )
         .with_state(state)
         .layer(DefaultBodyLimit::max(8192))
         .layer(SetResponseHeaderLayer::overriding(
@@ -52,7 +64,7 @@ pub(crate) fn router(state: AppState, allowed_origins: Vec<HeaderValue>) -> Rout
         .layer(
             CorsLayer::new()
                 .allow_origin(AllowOrigin::list(allowed_origins))
-                .allow_methods([Method::GET, Method::POST])
+                .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
                 .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]),
         )
 }

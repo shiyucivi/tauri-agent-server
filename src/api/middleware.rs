@@ -45,7 +45,7 @@ pub(super) async fn rate_limit(
         .map(|peer| peer.0.ip())
         .unwrap_or(IpAddr::from([127, 0, 0, 1]));
     if let Err(error) = limiter.check(ip) {
-        return ApiError(error).into_response();
+        return ApiError::from(error).into_response();
     }
     next.run(request).await
 }

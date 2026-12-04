@@ -8,3 +8,13 @@ pub(crate) enum AuthError {
     UpstreamRateLimited,
     LocalRateLimited,
 }
+
+#[derive(Debug)]
+pub(crate) enum ModelConfigError {
+    InvalidInput,
+    NotFound,
+    Unavailable,
+    DecryptionFailed,
+    Unauthorized,
+    RateLimited,
+}
